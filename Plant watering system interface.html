@@ -160,11 +160,8 @@ details .stat{margin:0 0 1.3rem}
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-/* ---- Defaults: edit these before pushing to GitHub ----
-   HiveMQ public broker over secure WebSocket (port 8884). GitHub Pages is https,
-   so the browser only allows wss:// (the plain ws:// port 8000 will be blocked).
-   Use the same prefix as PREFIX in the ESP32 sketch. Values saved from the
-   Settings panel override these in that browser. */
+
+
 const DEFAULTS = {
   name: 'Fieldb01',
   broker: 'wss://broker.hivemq.com:8884/mqtt',
@@ -240,7 +237,7 @@ function render() {
   $('#swHint').textContent = ok && !d.auto ? 'Flip the switch to run the pump.' : 'Switch to Manual mode to run the pump by hand.';
 }
 
-/* moisture history: kept in this browser (localStorage), one point per 30 s, 7 days max */
+
 let hist = [], range = 6, remote = [];
 const series = () => remote.length ? remote.concat(hist.filter(p => p.t > remote[remote.length - 1].t)) : hist;
 async function fetchRemote() {          // history logged by the ESP32 to Google Sheets
@@ -333,7 +330,7 @@ $('#form').onsubmit = e => {
   last = null; loadHist(); chart(); fetchRemote(); connect(); $('#conn').open = false;
 };
 
-/* location: type latitude and longitude (decimal degrees) */
+
 const validLL = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
 $('#locBtn').onclick = () => {
   const p = $('#picker'); p.hidden = !p.hidden;
