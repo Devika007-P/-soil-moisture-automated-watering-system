@@ -1,41 +1,29 @@
-// ESP32 smart watering: capacitive soil sensor + relay pump + MQTT (HiveMQ public broker)
-// Arduino IDE setup:
-//   1. Boards Manager: install "esp32" by Espressif, then Tools > Board > "ESP32 Dev Module"
-//   2. Library Manager: install "PubSubClient" by Nick O'Leary
-//   3. Edit the settings below, upload, and open Serial Monitor at 115200 baud
-//
-// Wiring: sensor AOUT -> GPIO36, sensor VCC -> 5V/3V3, sensor GND -> GND
-//         relay IN -> GPIO26, relay VCC -> 5V (VIN), relay GND -> GND
-//         pump powered through the relay's COM / NO contacts from its own supply
-
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 
-// ---- edit these ----
 const char* WIFI_SSID = "Galaxy A16 5G 2655";
 const char* WIFI_PASS = "s77nwtf9h9svyaf";
-const char* BROKER    = "broker.hivemq.com";   // public broker, plain MQTT port 1883
-const char* PREFIX    = "auto@123";            // must match DEFAULTS.prefix in index.html
-
-const int  SENSOR_PIN = 36;      // use an ADC1 pin (32-39); ADC2 stops working with WiFi
+const char* BROKER    = "broker.hivemq.com";
+const char* PREFIX    = "auto@123";            
+const int  SENSOR_PIN = 36;      
 const int  RELAY_PIN  = 26;
-const bool RELAY_ACTIVE_LOW = false;   // most relay boards switch on when the pin is LOW
+const bool RELAY_ACTIVE_LOW = false;   
 
-const int AIR_VALUE   = 2500;    // raw reading with the sensor in dry air (see Serial Monitor)
-const int WATER_VALUE = 1800;    // raw reading with the sensor in a glass of water
-const int LOW_PCT  = 30;         // auto mode starts watering below this
-const int HIGH_PCT = 70;         // auto mode stops watering at this
+const int AIR_VALUE   = 2500;    
+const int WATER_VALUE =950;    
+const int LOW_PCT  = 32;        
+const int HIGH_PCT = 71;        
 
-const unsigned long MAX_RUN_MS = 2UL * 60 * 1000;    // safety cutoff for any pump run
-const unsigned long REST_MS    = 5000U;   // wait after a run before auto restarts
+const unsigned long MAX_RUN_MS = 2UL * 60 * 1000;    
+const unsigned long REST_MS    = 5000U;   
 
-// Google Sheets history (optional): leave SHEETS_URL empty to turn it off
-const char* SHEETS_URL = "https://script.google.com/macros/s/AKfycbxD65w1QHc3lZMkRJzPsw93mZ8Cxc3p5QGEphulLZVVkbz8eacWqiWsiKh25xiZRqpSgQ/exec";  // Apps Script web app URL ending in /exec
-const char* SHEETS_KEY = "abcd";    // letters and digits only; same as KEY in the script
-const unsigned long LOG_MS = 5UL * 60 * 1000;   // log every 5 minutes, and on every pump change
-// --------------------
+
+const char* SHEETS_URL = "https://script.google.com/macros/s/AKfycbxD65w1QHc3lZMkRJzPsw93mZ8Cxc3p5QGEphulLZVVkbz8eacWqiWsiKh25xiZRqpSgQ/exec";  
+const char* SHEETS_KEY = "abcd";    
+const unsigned long LOG_MS = 5UL * 60 * 1000;   
+
 
 WiFiClient net;
 PubSubClient mqtt(net);
@@ -61,10 +49,10 @@ void setPump(bool on) {
   if (RELAY_ACTIVE_LOW) {
     if (on) {
       pinMode(RELAY_PIN, OUTPUT);
-      digitalWrite(RELAY_PIN, LOW);   // sinks current -> turns relay ON
+      digitalWrite(RELAY_PIN, LOW);   
     } else {
-      digitalWrite(RELAY_PIN, LOW);   // clear pull-up before floating
-      pinMode(RELAY_PIN, INPUT);      // high-Z -> stops current -> turns relay OFF
+      digitalWrite(RELAY_PIN, LOW);   
+      pinMode(RELAY_PIN, INPUT);     
     }
   } else {
     pinMode(RELAY_PIN, OUTPUT);
@@ -82,7 +70,7 @@ void onMessage(char* t, byte* p, unsigned int len) {
   Serial.println("MQTT " + top + " = " + v);
   if (top == topic("cmd/mode")) {
     autoMode = (v == "AUTO");
-    setPump(false);              // every mode starts with the pump off
+    setPump(false);             
     publishState();
   } else if (top == topic("cmd/pump") && !autoMode) {
     setPump(v == "ON");
@@ -123,10 +111,10 @@ void logToSheet() {
   lastLog = millis(); logNow = false;
   if (strlen(SHEETS_URL) == 0) return;
   WiFiClientSecure client;
-  client.setInsecure();                          // no certificate pinning; fine for a hobby logger
+  client.setInsecure();                          
   HTTPClient http;
   http.setTimeout(3000);
-  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);   // Apps Script answers with a redirect
+  http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);  
   String url = String(SHEETS_URL) + "?key=" + SHEETS_KEY + "&m=" + moisture + "&raw=" + rawVal +
                "&pump=" + (pumpOn ? 1 : 0) + "&auto=" + (autoMode ? 1 : 0);
   if (http.begin(client, url)) {
@@ -139,8 +127,8 @@ void logToSheet() {
 void setup() {
   Serial.begin(115200);
   if (RELAY_ACTIVE_LOW) {
-    digitalWrite(RELAY_PIN, LOW);     // ensure internal pull-up is disabled
-    pinMode(RELAY_PIN, INPUT);        // pump off at boot (no current sink)
+    digitalWrite(RELAY_PIN, LOW);    
+    pinMode(RELAY_PIN, INPUT);        
   } else {
     pinMode(RELAY_PIN, OUTPUT);
     digitalWrite(RELAY_PIN, LOW);
@@ -168,7 +156,7 @@ void loop() {
       if (!pumpOn && moisture < LOW_PCT && (pumpStop == 0 || millis() - pumpStop > REST_MS)) setPump(true);
       if (pumpOn && moisture >= HIGH_PCT) setPump(false);
     }
-    if (pumpOn && millis() - pumpStart > MAX_RUN_MS) setPump(false);   // applies in manual too
+    if (pumpOn && millis() - pumpStart > MAX_RUN_MS) setPump(false);   
   }
 
   if (mqtt.connected() && millis() - lastPub > 5000) publishState();
