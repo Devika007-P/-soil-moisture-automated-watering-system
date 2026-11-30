@@ -160,18 +160,14 @@ details .stat{margin:0 0 1.3rem}
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-/* ---- Defaults: edit these before pushing to GitHub ----
-   HiveMQ public broker over secure WebSocket (port 8884). GitHub Pages is https,
-   so the browser only allows wss:// (the plain ws:// port 8000 will be blocked).
-   Use the same prefix as PREFIX in the ESP32 sketch. Values saved from the
-   Settings panel override these in that browser. */
+
 const DEFAULTS = {
   name: 'Fieldb01',
   broker: 'wss://broker.hivemq.com:8884/mqtt',
   prefix: 'auto@123',
   lat: 12.9716,       // weather location (decimal degrees)
   lon: 77.5946,
-  sheetUrl: 'https://script.google.com/macros/s/AKfycbxD65w1QHc3lZMkRJzPsw93mZ8Cxc3p5QGEphulLZVVkbz8eacWqiWsiKh25xiZRqpSgQ/exec'        // Google Sheets web app URL for saved history (see README); optional
+  sheetUrl: 'https://script.google.com/macros/s/AKfycbxD65w1QHc3lZMkRJzPsw93mZ8Cxc3p5QGEphulLZVVkbz8eacWqiWsiKh25xiZRqpSgQ/exec'       
 };
 let cfg = { ...DEFAULTS };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('watering2') || '{}')); } catch (e) {}
